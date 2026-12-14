@@ -1,0 +1,53 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "sk-wang/hao-agent-core",
+    "type": "library",
+    "description": "A dependency-free PHP agent loop with tools, streaming, steering and cancellation.",
+    "keywords": [
+        "ai",
+        "agent",
+        "agent-loop",
+        "tool-calling",
+        "streaming"
+    ],
+    "homepage": "https://github.com/skvdhshuk-blip/hao-agent-core",
+    "support": {
+        "issues": "https://github.com/skvdhshuk-blip/hao-agent-core/issues",
+        "source": "https://github.com/skvdhshuk-blip/hao-agent-core"
+    },
+    "license": "MIT",
+    "require": {
+        "php": "^8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.5"
+    },
+    "suggest": {
+        "sk-wang/hao-ai": "Add model providers for the optional HaoAiModel bridge (^0.1)."
+    },
+    "autoload": {
+        "psr-4": {
+            "HaoAgent\\Core\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "HaoAgent\\Core\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit --exclude-group live tests",
+        "lint": "find src tests examples -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    }
+}
