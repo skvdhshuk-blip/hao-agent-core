@@ -23,7 +23,7 @@
         "phpunit/phpunit": "^10.5 || ^11.5"
     },
     "suggest": {
-        "sk-wang/hao-ai": "Add model providers for the optional HaoAiModel bridge (^0.1)."
+        "sk-wang/hao-ai": "Add model providers for the optional HaoAiModel bridge (^0.2)."
     },
     "autoload": {
         "psr-4": {
@@ -47,7 +47,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.1.x-dev"
+            "dev-main": "0.2.x-dev"
         }
     }
 }

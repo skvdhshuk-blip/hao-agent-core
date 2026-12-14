@@ -8,6 +8,7 @@ use HaoAgent\Core\Message;
 use HaoAgent\Core\ModelInterface;
 use HaoAgent\Core\ModelRequest;
 use HaoAgent\Core\ToolCall;
+use HaoAgent\Core\Usage;
 use HaoAi\Client;
 use HaoAi\ModelRequest as AiRequest;
 use HaoAi\ToolCall as AiToolCall;
@@ -52,6 +53,15 @@ final class HaoAiModel implements ModelInterface
             thinking: $reply->thinking,
             providerContent: $reply->message['content'],
             finishReason: $reply->finishReason,
+            usage: ($reply->usageReported ?? true) ? new Usage(
+                inputTokens: $reply->usage->inputTokens,
+                outputTokens: $reply->usage->outputTokens,
+                cacheWriteTokens: $reply->usage->cacheWriteTokens,
+                cacheReadTokens: $reply->usage->cacheReadTokens,
+                estimatedCost: $reply->estimatedCost,
+                contextInputTokens: $reply->usage->contextInputTokens,
+            ) : null,
+            model: $reply->model,
         );
     }
 

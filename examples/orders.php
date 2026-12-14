@@ -41,8 +41,18 @@ $lookup = Tool::make(
         : ToolResult::error('Order unavailable.'),
 );
 
-$agent = new Agent(model: $model, tools: [$lookup], maxTurns: 3);
-foreach ($agent->stream($argv[1] ?? 'Where is order 42?') as $event) {
+$prompt = $argv[1] ?? 'Where is order 42?';
+$agent = new Agent(model: $model, tools: [$lookup], maxTurns: $prompt === '--snapshot' ? 1 : 3);
+if ($prompt === '--snapshot') {
+    $agent->run('Where is order 42?');
+    echo $agent->snapshot(), PHP_EOL;
+    exit;
+}
+if ($prompt === '--continue') {
+    $agent->restore(stream_get_contents(STDIN));
+    $prompt = null;
+}
+foreach ($agent->stream($prompt) as $event) {
     if ($event->type === 'text_delta') {
         echo $event->text;
     }

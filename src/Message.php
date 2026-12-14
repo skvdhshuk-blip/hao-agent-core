@@ -19,6 +19,8 @@ final class Message implements TurnResponse
         public readonly string $thinking = '',
         public readonly array $providerContent = [],
         public readonly ?string $finishReason = null,
+        public readonly ?Usage $usage = null,
+        public readonly ?string $model = null,
     ) {}
 
     public static function user(string $text): self
@@ -33,6 +35,8 @@ final class Message implements TurnResponse
         string $thinking = '',
         array $providerContent = [],
         ?string $finishReason = null,
+        ?Usage $usage = null,
+        ?string $model = null,
     ): self {
         $seen = [];
         foreach ($toolCalls as $call) {
@@ -46,6 +50,7 @@ final class Message implements TurnResponse
             'assistant', $text, array_values($toolCalls),
             thinking: $thinking, providerContent: $providerContent,
             finishReason: $finishReason ?? ($toolCalls === [] ? 'stop' : 'tool_calls'),
+            usage: $usage, model: $model,
         );
     }
 

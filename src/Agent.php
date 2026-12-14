@@ -106,6 +106,21 @@ final class Agent
         return $this->messages;
     }
 
+    /** Export only conversation data. The application owns storage and credentials. */
+    public function snapshot(): string
+    {
+        $this->assertIdle();
+
+        return ConversationSnapshot::encode($this->messages, $this->inbox);
+    }
+
+    /** Replace history and pending input atomically, keeping this agent's model and tools. */
+    public function restore(string $snapshot): void
+    {
+        $this->assertIdle();
+        [$this->messages, $this->inbox] = ConversationSnapshot::decode($snapshot);
+    }
+
     public function reset(): void
     {
         $this->assertIdle();
@@ -139,11 +154,15 @@ final class Agent
         $this->aborted = false;
         $this->running = true;
         $turns = 0;
+        $usage = null;
+        $usageComplete = true;
         try {
             $emit(new AgentEvent('agent_start'));
             $outcome = $loop->run(
                 maxTurns: $this->maxTurns,
-                request: function (int $turn, bool $firstAttempt, callable $shouldAbort) use (&$turns, $emit): Message|LoopControl {
+                request: function (int $turn, bool $firstAttempt, callable $shouldAbort) use (
+                    &$turns, &$usage, &$usageComplete, $emit,
+                ): Message|LoopControl {
                     $turns = $turn;
                     if ($firstAttempt) {
                         $emit(new AgentEvent('turn_start', $turn));
@@ -152,30 +171,41 @@ final class Agent
                         return LoopControl::Cancelled;
                     }
 
-                    return $this->generate($turn, $emit, $shouldAbort);
+                    $reply = $this->generate($turn, $emit, $shouldAbort);
+                    // Count requests, including steered replies discarded by the loop.
+                    if ($reply->usage === null) {
+                        $usageComplete = false;
+                    } else {
+                        $usage = $usage?->plus($reply->usage) ?? $reply->usage;
+                    }
+
+                    return $reply;
                 },
-                answer: function (Message $reply, int $turn) use ($loop, $emit): AgentResult|LoopControl {
+                answer: function (Message $reply, int $turn) use ($loop, $emit): Message|LoopControl {
                     $this->messages[] = $reply;
-                    $emit(new AgentEvent('turn_end', $turn, $reply->text));
+                    $emit(new AgentEvent('turn_end', $turn, $reply->text, message: $reply));
                     if ($this->aborted) {
                         return LoopControl::Cancelled;
                     }
-                    if ($loop->deliverFollowUps()) {
-                        return LoopControl::Next;
-                    }
 
-                    return new AgentResult($reply->text, $reply->finishReason, $turn, $this->messages);
+                    return $loop->deliverFollowUps() ? LoopControl::Next : $reply;
                 },
                 tools: function (Message $reply, array $calls, int $turn) use ($loop, $emit): LoopControl {
                     $this->executeTools($reply, $calls, $turn, $emit);
                     $loop->deliverSteers();
-                    $emit(new AgentEvent('turn_end', $turn, $reply->text));
+                    $emit(new AgentEvent('turn_end', $turn, $reply->text, message: $reply));
 
                     return LoopControl::Next;
                 },
             );
-            $result = $outcome instanceof AgentResult ? $outcome : new AgentResult(
-                '', $outcome === LoopControl::Cancelled ? 'cancelled' : 'turn_limit', $turns, $this->messages,
+            $result = new AgentResult(
+                $outcome instanceof Message ? $outcome->text : '',
+                match ($outcome) {
+                    LoopControl::Cancelled => 'cancelled',
+                    LoopControl::Limit => 'turn_limit',
+                    default => $outcome->finishReason,
+                },
+                $turns, $this->messages, $usageComplete ? $usage : null,
             );
             $emit(new AgentEvent('agent_end', $turns, $result->text, result: $result));
 

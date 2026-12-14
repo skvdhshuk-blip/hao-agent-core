@@ -12,5 +12,6 @@ final class AgentResult
         public readonly string $terminationReason,
         public readonly int $turns,
         public readonly array $messages,
+        public readonly ?Usage $usage = null,
     ) {}
 }

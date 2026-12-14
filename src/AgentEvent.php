@@ -13,5 +13,6 @@ final class AgentEvent
         public readonly ?ToolCall $toolCall = null,
         public readonly ?ToolResult $toolResult = null,
         public readonly ?AgentResult $result = null,
+        public readonly ?Message $message = null,
     ) {}
 }
